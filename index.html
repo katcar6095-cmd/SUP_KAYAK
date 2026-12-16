@@ -115,6 +115,13 @@ body,#live{background:#021526 url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3
 @media (orientation:landscape){#splash{flex-direction:row;flex-wrap:wrap;align-content:center;column-gap:5vw}#splash img{width:55vh;height:55vh}#splash h1{font-size:5vw}#enter{width:260px}}
 </style>
 <style>.leaflet-bar a{width:40px!important;height:40px!important;line-height:40px!important;font-size:22px!important}.leaflet-control-attribution{font-size:9px!important}</style>
+<meta name="color-scheme" content="only dark">
+<style>
+:root{color-scheme:only dark}
+/* dégradé blanc : non modifié par l'assombrissement forcé d'Android */
+input[type=range]::-webkit-slider-thumb{background:#fff linear-gradient(#fff,#fff)!important;border:0}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff linear-gradient(#fff,#fff)}
+</style>
 </head>
 <body>
 <div id="app">

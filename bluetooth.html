@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only dark"><title>Test Bluetooth</title>
+<style>body{margin:0;padding:16px;background:#021526;color:#fff;font:16px system-ui,sans-serif}h1{font-size:24px}button{display:block;width:100%;margin:8px 0;padding:16px;border:0;border-radius:14px;background:#0a84ff;color:#fff;font-size:17px;font-weight:700}pre{white-space:pre-wrap;word-break:break-word;background:#001424;border-radius:12px;padding:12px;font-size:14px;line-height:1.5}</style></head>
+<body>
+<h1>Test Bluetooth</h1>
+<p>Touche les boutons dans l'ordre, puis envoie une capture d'écran du résultat.</p>
+<button id="b1">1. Infos du téléphone</button>
+<button id="b2">2. Chercher une ceinture cardio</button>
+<button id="b3">3. Afficher tous les appareils</button>
+<pre id="log">En attente…</pre>
+<script>
+const lines=[];
+function log(t){lines.push(new Date().toLocaleTimeString('fr-FR')+'  '+t);if(lines.length>30)lines.shift();document.getElementById('log').textContent=lines.join('\n')}
+document.getElementById('b1').onclick=async()=>{
+ log('Page sécurisée (https) : '+(isSecureContext?'oui':'NON'));
+ log('Application installée : '+(matchMedia('(display-mode: standalone)').matches?'OUI (ouvre plutôt cette page dans Chrome)':'non, onglet du navigateur'));
+ log('Navigateur : '+navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,110));
+ if(!navigator.bluetooth){log('❌ Web Bluetooth indisponible dans ce navigateur');return}
+ log('Web Bluetooth : présent');
+ try{log('Bluetooth du téléphone utilisable : '+(await navigator.bluetooth.getAvailability()?'oui':'NON (désactivé ou non autorisé)'))}catch(e){log('getAvailability : '+e.name)}
+ try{log('Autorisation de position du site : '+(await navigator.permissions.query({name:'geolocation'})).state)}catch(e){}
+};
+async function pick(all){
+ if(!navigator.bluetooth){log('❌ Web Bluetooth indisponible dans ce navigateur');return}
+ log(all?'Ouverture de la liste de TOUS les appareils…':'Ouverture de la liste des ceintures cardio…');
+ let d;
+ try{d=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:['heart_rate']}:{filters:[{services:['heart_rate']}]})}
+ catch(e){log('❌ '+e.name+' : '+e.message+(e.name==='NotFoundError'?'  (aucun appareil choisi ou trouvé)':''));return}
+ log('✅ Appareil choisi : '+(d.name||'(sans nom)'));
+ try{
+  log('Connexion…');const s=await d.gatt.connect();log('Connecté. Recherche du service cardio…');
+  const c=await (await s.getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
+  c.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value;log('♥ '+(v.getUint8(0)&1?v.getUint16(1,true):v.getUint8(1))+' bpm')});
+  await c.startNotifications();log('Écoute des battements… (la ceinture doit être portée)');
+ }catch(e){log('❌ '+e.name+' : '+e.message)}
+}
+document.getElementById('b2').onclick=()=>pick(false);
+document.getElementById('b3').onclick=()=>pick(true);
+</script>
+</body></html>

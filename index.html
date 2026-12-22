@@ -333,7 +333,11 @@ function fonds(m){
        plan=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
  let choix='Satellite';try{choix=localStorage.getItem('kayak-fond')||choix}catch(e){}
  (choix==='Plan'?plan:sat).addTo(m);
- L.control.layers({Satellite:sat,Plan:plan},null,{position:'topright'}).addTo(m);
+ const mer=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxNativeZoom:18,maxZoom:19,attribution:'Balisage © OpenSeaMap'});
+ try{if(localStorage.getItem('kayak-mer')==='1')mer.addTo(m)}catch(e){}
+ L.control.layers({Satellite:sat,Plan:plan},{'Mer (balisage)':mer},{position:'topright'}).addTo(m);
+ const garde=v=>e=>{if(e.layer===mer)try{localStorage.setItem('kayak-mer',v)}catch(x){}};
+ m.on('overlayadd',garde('1'));m.on('overlayremove',garde('0'));
  L.control.zoom({position:'bottomleft',zoomInTitle:'Zoomer',zoomOutTitle:'Dézoomer'}).addTo(m);
  m.on('baselayerchange',e=>{try{localStorage.setItem('kayak-fond',e.name)}catch(x){}});
 }

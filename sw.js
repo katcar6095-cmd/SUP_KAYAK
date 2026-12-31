@@ -1,17 +1,12 @@
-/* Mise à jour automatique : toujours la dernière version en ligne, la copie gardée ne sert que sans réseau */
-const CACHE='kayak';
-self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
-self.addEventListener('fetch',e=>{
- const r=e.request,u=new URL(r.url);
- if(r.method!=='GET'||!(u.origin===location.origin||u.hostname==='cdnjs.cloudflare.com'))return;
- const key=u.origin+u.pathname;
- e.respondWith((async()=>{
-  const c=await caches.open(CACHE);
-  try{
-   const rep=await fetch(r.url,{cache:'no-store',signal:AbortSignal.timeout(6000)});
-   if(rep.ok)await c.put(key,rep.clone());
-   return rep;
-  }catch(err){const old=await c.match(key);if(old)return old;throw err}
- })());
+const CACHE = 'aviron-v18';
+const FILES = ['./','index.html','core.js','manifest.json','logo-cdp.png','logo-snc.png','pacifico.woff2','cdp-192.png','cdp-512.png','cdp-rond-192.png','cdp-rond-512.png',
+  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'];
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+/* réseau d'abord (mises à jour immédiates), cache si hors ligne */
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || (u.origin !== location.origin && !['cdnjs.cloudflare.com','fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname))) return;
+  e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); if (r.ok || r.type === 'opaque') caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
+    .catch(() => caches.match(e.request)));
 });
